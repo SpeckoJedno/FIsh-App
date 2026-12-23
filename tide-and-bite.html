@@ -214,7 +214,10 @@ details.card p{margin:10px 0 0;max-width:70ch}
 #rose{display:block;width:100%;max-width:300px;margin:8px auto}
 .face{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .face select{font:inherit;color:inherit;font-weight:700;height:44px;border-radius:8px;border:2px solid var(--ink);background:var(--card);padding:0 10px}
-.sw{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:4px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.sw .dir{display:flex;align-items:center;gap:2px}
+.sw .arr{flex:none}
+@media(max-width:560px){.sw{font-size:15px}}
+.sw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.7fr);gap:4px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
 .sw:first-child{border-top:0;color:var(--mute);font-size:14px}
 .sw b{font-weight:700}
 .unit{height:46px;border-radius:8px;border:1px solid #3b7379;background:transparent;color:#fff;font-weight:700;padding:0 14px}
@@ -814,7 +817,7 @@ function bestFor(f, di) {
 }
 
 /* ---------- surf ---------- */
-const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const DIRS = ['north','north-northeast','northeast','east-northeast','east','east-southeast','southeast','south-southeast','south','south-southwest','southwest','west-southwest','west','west-northwest','northwest','north-northwest'];
 const comp = d => DIRS[Math.round(d / 22.5) % 16];
 const adiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 const QN = ['Flat','Poor','Fair','Good','Very good'];
@@ -909,7 +912,7 @@ function renderSurf() {
     c('Water', h.wt0 != null ? Math.round(S.ft ? h.wt0 * 1.8 + 32 : h.wt0) + '°' : '—', (h.wt0 != null ? wetsuit(h.wt0) : '') + (h.at != null ? `<br>Air ${Math.round(S.ft ? h.at * 1.8 + 32 : h.at)}°` : ''));
   $('shh').textContent = 'Hour by hour, ' + dayTitle(dayInfo(S.day)).replace(/^(Today|Tomorrow)/, w => w.toLowerCase());
   $('sbest').innerHTML = day.best && day.best.q ? `Best in daylight: <b>${hm(day.best.t)}–${hm(day.best.t + 2 * H)}</b>, ${QN[day.best.q].toLowerCase()}` : day.best ? 'No rideable waves in daylight' : 'No daylight left today';
-  const row = (n, a, T, d) => a == null || a < 0.05 ? '' : `<div class="sw"><b>${n}</b><span>${len(a)}</span><span>${Math.round(T)} s</span><span>${arrow(d)}${comp(d)}</span></div>`;
+  const row = (n, a, T, d) => a == null || a < 0.05 ? '' : `<div class="sw"><b>${n}</b><span>${len(a)}</span><span>${Math.round(T)} s</span><span class="dir">${arrow(d)}<span>${cap(comp(d))}</span></span></div>`;
   $('swells').innerHTML = '<div class="sw"><span></span><span>Height</span><span>Period</span><span>From</span></div>' + row('Main swell', h.sh, h.sp, h.sd) + row('Second swell', h.h2, h.p2, h.d2) + row('Wind waves', h.wh, h.wp, h.wd);
   drawRose(h); drawWave(h); drawHours(day, hr);
 }
@@ -922,7 +925,7 @@ function drawRose(h) {
   for (const [t, x, y] of [['N', 0, -92], ['E', 98, 5], ['S', 0, 103], ['W', -98, 5]]) o += `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${t}</text>`;
   $('rose').innerHTML = o;
   $('rose').setAttribute('aria-label', `Beach faces ${comp(f.deg)}. Swell from ${h.sd != null ? comp(h.sd) : 'unknown'}, wind from ${h.wdir != null ? comp(h.wdir) : 'unknown'}.`);
-  $('facing').innerHTML = DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${d}</option>`).join('');
+  $('facing').innerHTML = DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${cap(d)}</option>`).join('');
   $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + (f.src === 'guess' ? 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.' : 'You set this direction for the spot.');
 }
 // The breaking wave next to a 1.75 m surfer, both drawn to the same scale.
