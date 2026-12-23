@@ -61,6 +61,8 @@ header{background:var(--navy);color:#fff;padding-top:14px}
 #sug small{color:var(--mute);margin-left:8px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.chips:empty{display:none}
+.noloc .bar,.noloc main,.noloc #star,.noloc #refresh{display:none}
 .chip{flex:none;height:36px;border-radius:18px;border:1px solid #3b7379;background:transparent;color:#dcedec;padding:0 14px;font-size:15px;font-weight:500}
 .chip[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff;font-weight:700}
 .chips .lab{flex:none;align-self:center;color:#a5c6c7;font-size:14px}
@@ -69,7 +71,7 @@ header{background:var(--navy);color:#fff;padding-top:14px}
 .place h1{font-size:clamp(30px,5vw,44px);font-weight:800}
 .where{color:#bcd8d8;font-size:15px;line-height:1.35}
 #star{margin-left:auto;height:40px;border-radius:20px;border:1px solid #3b7379;background:transparent;color:#fff;padding:0 16px;font-weight:700;font-size:15px}
-#star[aria-pressed=true]{background:var(--bite);border-color:var(--bite);color:#04201c}
+#star[aria-pressed=true]{background:#0b7a80;border-color:#0b7a80;color:#fff}
 
 /* tabs + days */
 .bar{position:sticky;top:0;z-index:10;background:var(--navy);padding-bottom:12px}
@@ -588,16 +590,6 @@ const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturd
 const RATE = ['','Poor','Fair','Good','Very good','Excellent'];
 const LIGHT = {dd:'Dawn and dusk', night:'Night', day:'Daytime', any:'Any time'};
 const TIDE = {rising:'Rising tide', falling:'Falling tide', moving:'Moving water', high:'Around high tide', low:'Around low tide', any:'Any tide'};
-const PRESETS = [
-  {name:'Fistral', sub:'Newquay, England', lat:50.417, lon:-5.105, face:292.5},
-  {name:'Hossegor', sub:'Landes, France', lat:43.665, lon:-1.445, face:270},
-  {name:'Ericeira', sub:'Ribeira d’Ilhas, Portugal', lat:38.988, lon:-9.421, face:292.5},
-  {name:'Varberg', sub:'Apelviken, Sweden', lat:57.087, lon:12.243, face:247.5},
-  {name:'Pipeline', sub:'Oahu, Hawaii', lat:21.665, lon:-158.053, face:315},
-  {name:'Huntington Beach', sub:'California, United States', lat:33.655, lon:-118.004, face:225},
-  {name:'Bondi', sub:'Sydney, Australia', lat:-33.892, lon:151.277, face:157.5},
-  {name:'Muizenberg', sub:'Cape Town, South Africa', lat:-34.109, lon:18.471, face:157.5}
-];
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -845,8 +837,6 @@ function windType(dir, face) {
 function facing() {
   const f = store.get('tb.face', {})[key(S.loc)];
   if (f != null) return {deg: f, src: 'you'};
-  const p = PRESETS.find(x => key(x) === key(S.loc));
-  if (p) return {deg: p.face, src: 'spot'};
   let x = 0, y = 0;
   for (const h of S.d.sea) if (h.sd != null) { x += h.sh * Math.cos(h.sd * RAD); y += h.sh * Math.sin(h.sd * RAD); }
   return {deg: Math.round(((Math.atan2(y, x) / RAD + 360) % 360) / 22.5) % 16 * 22.5, src: 'guess'};
@@ -929,7 +919,7 @@ function drawRose(h) {
   $('rose').innerHTML = o;
   $('rose').setAttribute('aria-label', `Beach faces ${comp(f.deg)}. Swell from ${h.sd != null ? comp(h.sd) : 'unknown'}, wind from ${h.wdir != null ? comp(h.wdir) : 'unknown'}.`);
   $('facing').innerHTML = DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${d}</option>`).join('');
-  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + (f.src === 'guess' ? 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.' : f.src === 'you' ? 'You set this direction for the spot.' : 'Change it if you surf a different part of the beach.');
+  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + (f.src === 'guess' ? 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.' : 'You set this direction for the spot.');
 }
 // The breaking wave next to a 1.75 m surfer, both drawn to the same scale.
 function drawWave(h) {
@@ -1007,7 +997,7 @@ function drawHours(day, hr) {
 let loadId = 0;
 async function load(loc, keepDay) {
   const id = ++loadId;
-  S.loc = loc; store.set('tb.last', loc);
+  S.loc = loc; store.set('tb.last', loc); document.body.classList.remove('noloc');
   $('refresh').disabled = true; $('refresh').textContent = 'Refreshing…';
   $('pname').textContent = loc.name; $('psub').textContent = loc.sub || '';
   $('pcoord').textContent = `${dms(loc.lat, 'N', 'S')}  ${dms(loc.lon, 'E', 'W')}`;
@@ -1245,9 +1235,7 @@ function setTab(t, push) {
 /* ---------- places ---------- */
 function renderChips() {
   const cur = S.loc ? key(S.loc) : '';
-  const chip = (l, i, src) => `<button class="chip" type="button" data-src="${src}" data-i="${i}" aria-pressed="${key(l) === cur}">${esc(l.name)}</button>`;
-  $('chips').innerHTML = (saved.length ? '<span class="lab">Saved</span>' + saved.map((l, i) => chip(l, i, 's')).join('') : '') +
-    '<span class="lab">Try</span>' + PRESETS.filter(p => !saved.some(s => key(s) === key(p))).map(l => chip(l, PRESETS.indexOf(l), 'p')).join('');
+  $('chips').innerHTML = saved.length ? '<span class="lab">Saved</span>' + saved.map((l, i) => `<button class="chip" type="button" data-i="${i}" aria-pressed="${key(l) === cur}">${esc(l.name)}</button>`).join('') : '';
 }
 function renderStar() {
   const on = S.loc && saved.some(s => key(s) === key(S.loc));
@@ -1295,7 +1283,7 @@ $('geo').addEventListener('click', () => {
 });
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  load((b.dataset.src === 's' ? saved : PRESETS)[+b.dataset.i]);
+  load(saved[+b.dataset.i]);
 });
 $('star').addEventListener('click', () => {
   if (!S.loc) return;
@@ -1334,7 +1322,12 @@ new ResizeObserver(() => { const w = $('surf').clientWidth; if (w && w !== lastW
 
 const h0 = location.hash.slice(1);
 setTab(TABS.includes(h0) ? h0 : store.get('tb.tab2', 'surf'));
-load(store.get('tb.last', null) || PRESETS[0]);
+const first = store.get('tb.last', null) || saved[0];
+if (first) load(first);
+else {
+  document.body.classList.add('noloc'); renderChips();
+  $('pname').textContent = 'Find your beach'; $('psub').textContent = 'Search for a coastal place, or use My location.';
+}
 }
 </script>
 </body>
