@@ -62,7 +62,7 @@ header{background:var(--navy);color:#fff;padding-top:14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips:empty{display:none}
-.noloc .bar,.noloc main,.noloc #star,.noloc #refresh{display:none}
+.noloc .bar,.noloc main,.noloc .acts,.noloc #refresh{display:none}
 .chip{flex:none;height:36px;border-radius:18px;border:1px solid #3b7379;background:transparent;color:#dcedec;padding:0 14px;font-size:15px;font-weight:500}
 .chip[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff;font-weight:700}
 .chips .lab{flex:none;align-self:center;color:#a5c6c7;font-size:14px}
@@ -70,7 +70,11 @@ header{background:var(--navy);color:#fff;padding-top:14px}
 .place{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:22px 0 18px}
 .place h1{font-size:clamp(30px,5vw,44px);font-weight:800}
 .where{color:#bcd8d8;font-size:15px;line-height:1.35}
-#star{margin-left:auto;height:40px;border-radius:20px;border:1px solid #3b7379;background:transparent;color:#fff;padding:0 16px;font-weight:700;font-size:15px}
+.acts{display:flex;gap:8px;margin-left:auto}
+#cams{display:flex;align-items:center;height:40px;border-radius:20px;border:1px solid #ffcc33;color:#ffcc33;padding:0 16px;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+#cams:hover{background:#ffcc33;color:#06333a}
+@media(max-width:560px){.acts{margin-left:0;width:100%;margin-top:6px}.acts>*{flex:1;justify-content:center}}
+#star{height:40px;border-radius:20px;border:1px solid #3b7379;background:transparent;color:#fff;padding:0 16px;font-weight:700;font-size:15px}
 #star[aria-pressed=true]{background:#0b7a80;border-color:#0b7a80;color:#fff}
 
 /* tabs + days */
@@ -231,7 +235,7 @@ details.card p{margin:10px 0 0;max-width:70ch}
       <div class="upd"><span id="updated"></span><button class="unit" id="unit" type="button"></button><button class="pill blue" id="refresh" type="button">Refresh</button></div>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="place"><div><h1 id="pname">Loading…</h1><div class="where"><span id="psub"></span><br><span id="pcoord"></span></div></div><button id="star" type="button" aria-pressed="false">Save spot</button></div>
+    <div class="place"><div><h1 id="pname">Loading…</h1><div class="where"><span id="psub"></span><br><span id="pcoord"></span></div></div><div class="acts"><a id="cams" target="_blank" rel="noopener noreferrer">Find surf cams</a><button id="star" type="button" aria-pressed="false">Save spot</button></div></div>
   </div>
 </header>
 <div class="bar pad">
@@ -1001,6 +1005,10 @@ async function load(loc, keepDay) {
   $('refresh').disabled = true; $('refresh').textContent = 'Refreshing…';
   $('pname').textContent = loc.name; $('psub').textContent = loc.sub || '';
   $('pcoord').textContent = `${dms(loc.lat, 'N', 'S')}  ${dms(loc.lon, 'E', 'W')}`;
+  // no single free source covers every beach, so search the web for cams at this place
+  const near = loc.name === 'My location';
+  $('cams').href = 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'surf cams near me' : ['surf cam', loc.name, loc.sub].filter(Boolean).join(' '));
+  $('cams').setAttribute('aria-label', `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
   renderChips(); renderStar();
   showMsg('Loading the tide…'); $('smsg').hidden = false; $('smsg').textContent = 'Loading the surf…'; $('sbody').hidden = true;
   try {
