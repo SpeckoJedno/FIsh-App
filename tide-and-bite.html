@@ -851,59 +851,86 @@ function windType(dir, face) {
   const a = adiff(dir, face); // wind direction is where it blows from, so 0 means straight off the sea
   return a < 45 ? 'Onshore' : a < 75 ? 'Cross-onshore' : a <= 105 ? 'Cross-shore' : a <= 135 ? 'Cross-offshore' : 'Offshore';
 }
-const CAM = "https://online-australia.net/au/";
-const BREAKS = [ // name, area, lat, lon, way the beach faces, main swell direction if it wraps in, cam page, other names
-  ["South Stradbroke", "Gold Coast, Queensland", -27.935, 153.432, 85, 0, "", "TOS straddie other side"],
-  ["The Spit", "Gold Coast, Queensland", -27.955, 153.429, 85, 0, "qd/coast/spit-gold-coast-webcam/", "seaway sheraton"],
-  ["Main Beach (Gold Coast)", "Gold Coast, Queensland", -27.976, 153.43, 85, 0, "qd/coast/narrowneck-surf-cam/", ""],
-  ["Narrowneck", "Gold Coast, Queensland", -27.986, 153.431, 85, 0, "qd/coast/narrowneck-surf-cam/", "narrow neck"],
-  ["Surfers Paradise", "Gold Coast, Queensland", -28.003, 153.431, 80, 0, "qd/coast/surfers-paradise/", ""],
-  ["Broadbeach", "Gold Coast, Queensland", -28.03, 153.435, 80, 0, "", "kurrawa"],
-  ["Mermaid Beach", "Gold Coast, Queensland", -28.046, 153.44, 75, 0, "", ""],
-  ["Nobby Beach", "Gold Coast, Queensland", -28.063, 153.445, 75, 0, "", "nobbys"],
-  ["Miami", "Gold Coast, Queensland", -28.072, 153.447, 72, 0, "", ""],
-  ["North Burleigh", "Gold Coast, Queensland", -28.078, 153.449, 72, 0, "qd/coast/burleigh-beach/", ""],
-  ["Burleigh Heads", "Gold Coast, Queensland", -28.092, 153.455, 55, 90, "qd/coast/burleigh-beach/", "burleigh point cove"],
-  ["Tallebudgera", "Gold Coast, Queensland", -28.098, 153.462, 60, 0, "qd/coast/burleigh-beach/", "tally"],
-  ["Palm Beach (Gold Coast)", "Gold Coast, Queensland", -28.115, 153.47, 60, 0, "qd/coast/laceys-lane-beach-weather-webcam/", "laceys lane palmy"],
-  ["Currumbin Alley", "Gold Coast, Queensland", -28.127, 153.486, 40, 85, "nsw/sydney/the-alley-beach-webcam/", "the alley"],
-  ["Tugun", "Gold Coast, Queensland", -28.145, 153.497, 50, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
-  ["Bilinga", "Gold Coast, Queensland", -28.155, 153.505, 45, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
-  ["North Kirra", "Gold Coast, Queensland", -28.163, 153.518, 30, 75, "qd/coast/kirra-high-beach-surf-cam-live/", ""],
-  ["Kirra", "Gold Coast, Queensland", -28.167, 153.528, 15, 75, "qd/coast/kirra-high-beach-surf-cam-live/", "kirra point big groyne"],
-  ["Coolangatta", "Gold Coast, Queensland", -28.167, 153.536, 10, 75, "nsw/tweed-heads/coolangatta-surf-cam/", "coolie"],
-  ["Greenmount", "Gold Coast, Queensland", -28.165, 153.542, 15, 80, "nsw/tweed-heads/greenmount-surf-cam/", ""],
-  ["Rainbow Bay", "Gold Coast, Queensland", -28.164, 153.546, 20, 85, "qd/coast/rainbow-bay-surf-cam/", ""],
-  ["Snapper Rocks", "Gold Coast, Queensland", -28.162, 153.55, 35, 90, "qd/coast/snapper-rocks/", "superbank snapper"],
-  ["Duranbah (D-Bah)", "Tweed Coast, New South Wales", -28.168, 153.552, 80, 0, "qd/coast/duranbah-beach/", "dbah d bah"],
-  ["Fingal Head", "Tweed Coast, New South Wales", -28.198, 153.57, 95, 0, "", "dreamtime"],
-  ["Kingscliff", "Tweed Coast, New South Wales", -28.255, 153.581, 85, 0, "nsw/kingscliff/kingscliff-north-beach-webcam/", "cudgen"],
-  ["Casuarina", "Tweed Coast, New South Wales", -28.3, 153.579, 90, 0, "", "salt"],
-  ["Cabarita", "Tweed Coast, New South Wales", -28.331, 153.572, 65, 90, "", "caba bogangar"],
-  ["Hastings Point", "Tweed Coast, New South Wales", -28.361, 153.578, 85, 0, "", ""],
-  ["Pottsville", "Tweed Coast, New South Wales", -28.388, 153.57, 85, 0, "", ""],
-  ["Brunswick Heads", "Byron Bay, New South Wales", -28.538, 153.556, 75, 0, "", "bruns"],
-  ["Belongil", "Byron Bay, New South Wales", -28.634, 153.6, 30, 75, "", ""],
-  ["The Wreck", "Byron Bay, New South Wales", -28.641, 153.61, 15, 65, "nsw/byron-bay/byron-bay-surf-cam/", "byron"],
-  ["Main Beach (Byron Bay)", "Byron Bay, New South Wales", -28.641, 153.615, 10, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
-  ["Clarkes Beach", "Byron Bay, New South Wales", -28.642, 153.624, 5, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
-  ["The Pass", "Byron Bay, New South Wales", -28.637, 153.63, 350, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
-  ["Wategos", "Byron Bay, New South Wales", -28.635, 153.636, 10, 65, "", "watego"],
-  ["Tallow Beach", "Byron Bay, New South Wales", -28.665, 153.622, 110, 0, "", "tallows cosy corner suffolk park"],
-  ["Broken Head", "Byron Bay, New South Wales", -28.704, 153.615, 60, 100, "", ""],
-  ["Lennox Head", "Ballina, New South Wales", -28.799, 153.596, 60, 115, "nsw/ballina/lennox-head-surf-cam-live/", "lennox point"],
-  ["Boulder Beach", "Ballina, New South Wales", -28.826, 153.606, 100, 0, "", "boulders"],
-  ["Sharpes Beach", "Ballina, New South Wales", -28.838, 153.605, 100, 0, "", "sharps"],
-  ["Shelly Beach (Ballina)", "Ballina, New South Wales", -28.863, 153.595, 110, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "shellys"],
-  ["Lighthouse Beach (Ballina)", "Ballina, New South Wales", -28.868, 153.592, 120, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "north wall"]
+// "live:" pages are free live video, the others show a photo that updates every few minutes
+const camUrl = c => c.startsWith('live:') ? 'https://www.swellnet.com/surfcams/' + c.slice(5) : 'https://online-australia.net/au/' + c;
+const BREAKS = [ // name, area, lat, lon, way the beach faces (checked on satellite photos), main swell direction if it wraps in, cam, other names
+  ["Noosa First Point", "Noosa, Queensland", -26.3852, 153.0935, 345, 55, "live:noosa-heads", "noosa heads main beach"],
+  ["Little Cove", "Noosa, Queensland", -26.3838, 153.0955, 325, 50, "live:noosa-heads", "noosa heads"],
+  ["Noosa National Park", "Noosa, Queensland", -26.3791, 153.101, 340, 55, "live:noosa-heads", "boiling pot johnsons noosa heads"],
+  ["Tea Tree Bay", "Noosa, Queensland", -26.3793, 153.105, 0, 60, "live:noosa-heads", "noosa heads ti tree"],
+  ["Granite Bay", "Noosa, Queensland", -26.3788, 153.1125, 5, 60, "", "noosa heads"],
+  ["Alexandria Bay", "Noosa, Queensland", -26.3875, 153.1159, 90, 0, "", "a bay noosa heads"],
+  ["Sunshine Beach", "Noosa, Queensland", -26.408, 153.1129, 100, 0, "live:sunshine-beach", "noosa"],
+  ["Castaways Beach", "Noosa, Queensland", -26.432, 153.1085, 100, 0, "", "noosa marcus"],
+  ["Peregian Beach", "Sunshine Coast, Queensland", -26.48, 153.0989, 98, 0, "qd/noosa/peregian-cam/", "noosa"],
+  ["Coolum Beach", "Sunshine Coast, Queensland", -26.53, 153.0932, 85, 0, "live:coolum", ""],
+  ["Yaroomba", "Sunshine Coast, Queensland", -26.553, 153.101, 97, 0, "", ""],
+  ["Marcoola", "Sunshine Coast, Queensland", -26.592, 153.098, 92, 0, "qd/sunshine-coast/marcoola-surf-cam/", ""],
+  ["Mudjimba", "Sunshine Coast, Queensland", -26.615, 153.1018, 78, 0, "", "old woman island"],
+  ["Maroochydore", "Sunshine Coast, Queensland", -26.655, 153.1045, 72, 0, "live:maroochydore", "maroochy"],
+  ["Alexandra Headland", "Sunshine Coast, Queensland", -26.671, 153.1088, 60, 80, "qd/alexandra/beach-alexandra-headland/", "alex bluff"],
+  ["Mooloolaba", "Sunshine Coast, Queensland", -26.68, 153.1205, 40, 70, "qd/sunshine-coast/mooloolaba-surf-cam/", ""],
+  ["Point Cartwright", "Sunshine Coast, Queensland", -26.6788, 153.138, 15, 70, "", "cartwright"],
+  ["Kawana", "Sunshine Coast, Queensland", -26.71, 153.136, 90, 0, "qd/sunshine-coast/kawana-surf-cam/", "buddina"],
+  ["Currimundi", "Sunshine Coast, Queensland", -26.766, 153.137, 90, 0, "", ""],
+  ["Dicky Beach", "Sunshine Coast, Queensland", -26.783, 153.14, 66, 0, "qd/sunshine-coast/dicky-beach-surf-cam/", "caloundra"],
+  ["Moffat Beach", "Sunshine Coast, Queensland", -26.79, 153.144, 50, 75, "qd/sunshine-coast/dicky-beach-surf-cam/", "caloundra"],
+  ["Kings Beach", "Sunshine Coast, Queensland", -26.803, 153.143, 135, 0, "", "caloundra"],
+  ["Cylinder Beach", "North Stradbroke Island, Queensland", -27.4258, 153.533, 350, 60, "", "point lookout straddie"],
+  ["Main Beach (Point Lookout)", "North Stradbroke Island, Queensland", -27.438, 153.5422, 118, 0, "", "straddie"],
+  ["South Stradbroke", "Gold Coast, Queensland", -27.931, 153.4286, 75, 0, "", "TOS straddie other side"],
+  ["The Spit", "Gold Coast, Queensland", -27.955, 153.429, 88, 0, "", "seaway sheraton"],
+  ["Main Beach (Gold Coast)", "Gold Coast, Queensland", -27.976, 153.43, 87, 0, "live:surfers-paradise-north", ""],
+  ["Narrowneck", "Gold Coast, Queensland", -27.986, 153.431, 88, 0, "live:surfers-paradise-north", "narrow neck"],
+  ["Surfers Paradise", "Gold Coast, Queensland", -28.003, 153.431, 85, 0, "live:surfers-paradise-north", ""],
+  ["Broadbeach", "Gold Coast, Queensland", -28.03, 153.4358, 81, 0, "", "kurrawa"],
+  ["Mermaid Beach", "Gold Coast, Queensland", -28.046, 153.44, 80, 0, "", ""],
+  ["Nobby Beach", "Gold Coast, Queensland", -28.063, 153.4445, 76, 0, "", "nobbys"],
+  ["Miami", "Gold Coast, Queensland", -28.072, 153.447, 74, 0, "", ""],
+  ["North Burleigh", "Gold Coast, Queensland", -28.078, 153.449, 72, 0, "live:north-burleigh", ""],
+  ["Burleigh Heads", "Gold Coast, Queensland", -28.0892, 153.4563, 55, 90, "live:burleigh-heads", "burleigh point cove"],
+  ["Tallebudgera", "Gold Coast, Queensland", -28.098, 153.462, 66, 0, "live:burleigh-heads", "tally"],
+  ["Palm Beach (Gold Coast)", "Gold Coast, Queensland", -28.115, 153.47, 61, 0, "live:laceys-lane", "laceys lane palmy"],
+  ["Currumbin Alley", "Gold Coast, Queensland", -28.127, 153.486, 40, 85, "live:australia/queensland/currumbin-alley", "the alley"],
+  ["Tugun", "Gold Coast, Queensland", -28.145, 153.4975, 59, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
+  ["Bilinga", "Gold Coast, Queensland", -28.1545, 153.5055, 47, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
+  ["North Kirra", "Gold Coast, Queensland", -28.1618, 153.5187, 33, 75, "live:australia/queensland/kirra", ""],
+  ["Kirra", "Gold Coast, Queensland", -28.166, 153.5315, 13, 75, "live:australia/queensland/kirra", "kirra point big groyne"],
+  ["Coolangatta", "Gold Coast, Queensland", -28.1668, 153.5395, 8, 75, "live:greenmount", "coolie"],
+  ["Greenmount", "Gold Coast, Queensland", -28.1652, 153.5438, 5, 80, "live:greenmount", ""],
+  ["Rainbow Bay", "Gold Coast, Queensland", -28.1636, 153.548, 345, 85, "live:snapper-rocks", ""],
+  ["Snapper Rocks", "Gold Coast, Queensland", -28.162, 153.55, 15, 90, "live:snapper-rocks", "superbank snapper"],
+  ["Duranbah (D-Bah)", "Tweed Coast, New South Wales", -28.168, 153.552, 75, 0, "live:duranbah", "dbah d bah"],
+  ["Fingal Head", "Tweed Coast, New South Wales", -28.1975, 153.5695, 55, 85, "", ""],
+  ["Dreamtime Beach", "Tweed Coast, New South Wales", -28.2055, 153.57, 100, 0, "", "fingal"],
+  ["Kingscliff", "Tweed Coast, New South Wales", -28.255, 153.581, 45, 85, "live:australia/new-south-wales/kingscliff", "cudgen"],
+  ["Casuarina", "Tweed Coast, New South Wales", -28.3, 153.5752, 100, 0, "", "salt"],
+  ["Cabarita", "Tweed Coast, New South Wales", -28.3338, 153.5745, 60, 90, "", "caba bogangar"],
+  ["Hastings Point", "Tweed Coast, New South Wales", -28.361, 153.578, 75, 0, "", ""],
+  ["Pottsville", "Tweed Coast, New South Wales", -28.388, 153.57, 102, 0, "", ""],
+  ["Brunswick Heads", "Byron Bay, New South Wales", -28.54, 153.5573, 86, 0, "", "bruns"],
+  ["Belongil", "Byron Bay, New South Wales", -28.6335, 153.6005, 38, 75, "", "byron"],
+  ["The Wreck", "Byron Bay, New South Wales", -28.6393, 153.6115, 24, 65, "live:byron-bay", "byron"],
+  ["Main Beach (Byron Bay)", "Byron Bay, New South Wales", -28.6403, 153.615, 20, 60, "live:byron-bay", ""],
+  ["Clarkes Beach", "Byron Bay, New South Wales", -28.642, 153.624, 350, 60, "live:byron-bay", "byron"],
+  ["The Pass", "Byron Bay, New South Wales", -28.6365, 153.6292, 340, 60, "live:australia/new-south-wales/the-pass", "byron"],
+  ["Wategos", "Byron Bay, New South Wales", -28.6362, 153.6328, 355, 65, "live:australia/new-south-wales/the-pass", "watego byron"],
+  ["Tallow Beach", "Byron Bay, New South Wales", -28.665, 153.622, 110, 0, "", "tallows cosy corner suffolk park byron"],
+  ["Broken Head", "Byron Bay, New South Wales", -28.704, 153.615, 65, 100, "", "byron"],
+  ["Seven Mile Beach (Lennox)", "Ballina, New South Wales", -28.785, 153.5945, 88, 0, "nsw/ballina/lennox-head-surf-cam-live/", "lennox head"],
+  ["Lennox Head", "Ballina, New South Wales", -28.8035, 153.601, 50, 115, "nsw/ballina/lennox-head-surf-cam-live/", "lennox point"],
+  ["Boulder Beach", "Ballina, New South Wales", -28.815, 153.605, 95, 0, "", "boulders"],
+  ["Sharpes Beach", "Ballina, New South Wales", -28.838, 153.605, 95, 0, "", "sharps"],
+  ["Shelly Beach (Ballina)", "Ballina, New South Wales", -28.863, 153.595, 120, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "shellys"],
+  ["Lighthouse Beach (Ballina)", "Ballina, New South Wales", -28.869, 153.5917, 113, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "north wall"]
 ].map(([name, sub, lat, lon, face, sw, cam, alt]) => ({name, sub, lat, lon, face, sw, cam, alt}));
 const spotAt = l => BREAKS.find(s => key(s) === key(l));
 const kmTo = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * RAD));
+const nearSpot = (l, km, ok = () => true) => BREAKS.filter(x => ok(x) && kmTo(x, l) < km).sort((a, b) => kmTo(a, l) - kmTo(b, l))[0];
+const isLive = x => x.cam.startsWith('live:');
 function camFor(l) {
-  const own = spotAt(l); if (own && own.cam) return {url: CAM + own.cam, label: 'Watch surf cam', about: own.name};
-  if (own) return null;
-  const s = BREAKS.filter(x => x.cam && kmTo(x, l) < 2.5).sort((a, b) => kmTo(a, l) - kmTo(b, l))[0];
-  return s ? {url: CAM + s.cam, label: 'Watch surf cam', about: s.name} : null;
+  const own = spotAt(l), s = own && own.cam ? own : nearSpot(l, 2.5, isLive) || nearSpot(l, 2.5, x => x.cam);
+  return s ? {url: camUrl(s.cam), label: isLive(s) ? 'Watch live cam' : 'See cam photo', about: s.name} : null;
 }
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function findSpots(q) {
@@ -941,9 +968,23 @@ async function coastFace(lat, lon) {
   }));
   const mid = s => Math.hypot((s[0] + s[2]) / 2, (s[1] + s[3]) / 2), near = seg.reduce((m, s) => Math.min(m, mid(s)), Infinity);
   if (near > 15) return null;
-  // average the seaward side of the coast around the nearest shore, so small inlets cancel out
-  const R = near + 1.5; let nx = 0, ny = 0, tot = 0;
-  for (const s of seg) {
+  // only count shore that looks out on open water (4 km clear), so rivers, harbours and canals are ignored
+  const open = s => {
+    const l = Math.hypot(s[2] - s[0], s[3] - s[1]); if (!l) return false;
+    const ux = (s[3] - s[1]) / l, uy = -(s[2] - s[0]) / l, ox = (s[0] + s[2]) / 2 + ux * 0.02, oy = (s[1] + s[3]) / 2 + uy * 0.02;
+    return [-0.45, 0, 0.45].filter(a => {
+      const vx = (ux * Math.cos(a) - uy * Math.sin(a)) * 4, vy = (ux * Math.sin(a) + uy * Math.cos(a)) * 4;
+      return !seg.some(q => {
+        const ex = q[2] - q[0], ey = q[3] - q[1], d = vx * ey - vy * ex; if (!d) return false;
+        const t = ((q[0] - ox) * ey - (q[1] - oy) * ex) / d, u = ((q[0] - ox) * vy - (q[1] - oy) * vx) / d;
+        return t > 0 && t < 1 && u >= 0 && u <= 1;
+      });
+    }).length >= 2;
+  };
+  const around = seg.filter(s => mid(s) < near + 5), sea = around.filter(open), use = sea.length >= 3 ? sea : around;
+  // average the seaward side of that shore, nearest parts counting most
+  const R = use.reduce((m, s) => Math.min(m, mid(s)), Infinity) + 1.25; let nx = 0, ny = 0, tot = 0;
+  for (const s of use) {
     const r = mid(s); if (r > R) continue;
     const w = 1 - (r / R) ** 2;
     nx += (s[3] - s[1]) * w; ny -= (s[2] - s[0]) * w; tot += Math.hypot(s[2] - s[0], s[3] - s[1]) * w;
@@ -953,7 +994,7 @@ async function coastFace(lat, lon) {
 function facing() {
   const f = store.get('tb.face', {})[key(S.loc)];
   if (f != null) return {deg: f, src: 'you'};
-  const p = spotAt(S.loc); if (p) return {deg: p.face, sw: p.sw || null, src: 'spot'};
+  const p = spotAt(S.loc) || nearSpot(S.loc, 2); if (p) return {deg: p.face, sw: p.sw || null, src: 'spot', name: p.name};
   if (S.d.coast != null) return {deg: S.d.coast, src: 'coast'};
   let x = 0, y = 0;
   for (const h of S.d.sea) if (h.sd != null) { x += h.sh * Math.cos(h.sd * RAD); y += h.sh * Math.sin(h.sd * RAD); }
@@ -1043,7 +1084,7 @@ function drawRose(h) {
   $('rose').innerHTML = o;
   $('rose').setAttribute('aria-label', `Beach faces ${comp(f.deg)}. Swell from ${h.sd != null ? comp(h.sd) : 'unknown'}, wind from ${h.wdir != null ? comp(h.wdir) : 'unknown'}.`);
   $('facing').innerHTML = (f.src === 'you' ? '<option value="auto">Automatic</option>' : '') + DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${cap(d)}</option>`).join('');
-  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + ({guess: 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.', coast: 'Found from the shape of the coastline. Change it if your beach faces another way.', spot: 'Set for this break.' + (f.sw ? ` Swell from the ${comp(f.sw)} wraps in here.` : ''), you: 'You set this direction. Choose Automatic to go back.'}[f.src]);
+  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + ({guess: 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.', coast: 'Found automatically from the shape of the coastline.', spot: `Checked on satellite photos${spotAt(S.loc) ? '' : ' for ' + esc(f.name)}.` + (f.sw ? ` Swell from the ${comp(f.sw)} wraps in here.` : ''), you: 'You set this direction. Choose Automatic to go back.'}[f.src]);
 }
 // The breaking wave next to a 1.75 m surfer, both drawn to the same scale.
 function drawWave(h) {
@@ -1128,13 +1169,13 @@ async function load(loc, keepDay) {
   const cam = camFor(loc), near = loc.name === 'My location';
   $('cams').textContent = cam ? cam.label : 'Find surf cams';
   $('cams').href = cam ? cam.url : 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'free live surf cams near me' : ['free live surf cam', loc.name.replace(/[()]/g, ''), loc.sub].filter(Boolean).join(' '));
-  $('cams').setAttribute('aria-label', cam ? `Watch the ${cam.about} surf cam, opens in a new tab` : `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
+  $('cams').setAttribute('aria-label', cam ? `${cam.label}: ${cam.about}, opens in a new tab` : `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
   renderChips(); renderStar();
   showMsg('Loading the tide…'); $('smsg').hidden = false; $('smsg').textContent = 'Loading the surf…'; $('sbody').hidden = true;
   try {
     const u = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl,wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_surface_temperature&timezone=auto&forecast_days=7&cell_selection=sea`;
     const wu = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=auto&forecast_days=7`;
-    const [j, w, coast] = await Promise.all([fetch(u).then(r => r.json()), fetch(wu).then(r => r.json()).catch(() => null), spotAt(loc) ? null : coastFace(loc.lat, loc.lon).catch(() => null)]);
+    const [j, w, coast] = await Promise.all([fetch(u).then(r => r.json()), fetch(wu).then(r => r.json()).catch(() => null), spotAt(loc) || nearSpot(loc, 2) ? null : coastFace(loc.lat, loc.lon).catch(() => null)]);
     if (id !== loadId) return;
     if (j.error) throw new Error(j.reason || 'No data');
     const off = j.utc_offset_seconds * 1000;
@@ -1378,7 +1419,7 @@ async function search(q) {
     if (my !== ctl) return;
     if (!res.length && !done) return;
     box.innerHTML = res.length ? res.map((g, i) => `<button type="button" role="option" data-i="${i}">${esc(g.name)}<small>${esc(g.sub)}${g.face != null ? ', surf spot' : ''}</small></button>`).join('') : '<button type="button" disabled>No places match. Try a beach, town or harbour name.</button>';
-    box._res = res; box.style.display = 'block';
+    box._res = res; box._q = q; box.style.display = 'block';
   };
   show(own, false);
   try {
@@ -1387,16 +1428,21 @@ async function search(q) {
     show([...own, ...(j.results || []).map(g => ({name: g.name, sub: [g.admin1, g.country].filter(Boolean).join(', '), lat: g.latitude, lon: g.longitude}))], true);
   } catch (e) { if (e.name !== 'AbortError' && !own.length) hideSug(); }
 }
-const hideSug = () => { $('sug').style.display = 'none'; };
+const hideSug = () => { $('sug').style.display = 'none'; $('sug').innerHTML = ''; };
 
 /* ---------- events ---------- */
 $('q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 250); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') hideSug(); if (e.key === 'ArrowDown') $('sug').querySelector('button')?.focus(); });
-$('form').addEventListener('submit', e => { e.preventDefault(); $('sug').querySelector('button:not([disabled])')?.click(); });
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); clearTimeout(timer);
+  const q = $('q').value.trim();
+  if ($('sug')._q !== q || !$('sug').innerHTML) await search(q);
+  $('sug').querySelector('button:not([disabled])')?.click();
+});
 $('sug').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const g = $('sug')._res[+b.dataset.i];
-  hideSug(); $('q').value = '';
+  clearTimeout(timer); hideSug(); $('q').value = '';
   ctl?.abort(); ctl = null; load({name: g.name, sub: g.sub, lat: g.lat, lon: g.lon});
 });
 $('sug').addEventListener('keydown', e => {
