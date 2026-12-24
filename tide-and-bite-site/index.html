@@ -55,7 +55,7 @@ header{background:var(--navy);color:#fff;padding-top:14px}
 .upd{display:flex;align-items:center;gap:10px;margin-left:auto}
 #updated{font-size:14px;color:#a5c6c7;white-space:nowrap}
 @media(max-width:760px){.find{order:3;flex-basis:100%}}
-#sug{position:absolute;left:0;right:0;top:52px;z-index:20;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 18px 40px #0005;overflow:hidden;display:none}
+#sug{position:absolute;left:0;right:0;top:52px;z-index:20;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 18px 40px #0005;overflow:auto;max-height:min(420px,60vh);display:none}
 #sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 18px;min-height:48px;border-bottom:1px solid var(--line)}
 #sug button:hover,#sug button:focus-visible{background:var(--bluebg);outline:0}
 #sug small{color:var(--mute);margin-left:8px}
@@ -220,6 +220,11 @@ details.card p{margin:10px 0 0;max-width:70ch}
 .sw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.7fr);gap:4px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
 .sw:first-child{border-top:0;color:var(--mute);font-size:14px}
 .sw b{font-weight:700}
+.windy .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#windy{display:block;width:100%;height:480px;border:0;border-radius:4px;background:var(--water);margin:12px 0 10px}
+.seg{display:flex;gap:4px}
+.seg button{height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#06333a}
 .unit{height:46px;border-radius:8px;border:1px solid #3b7379;background:transparent;color:#fff;font-weight:700;padding:0 14px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -266,6 +271,11 @@ details.card p{margin:10px 0 0;max-width:70ch}
           <input id="hour" type="range" min="0" max="23" step="1" aria-label="Hour of the day">
           <div class="legend"><span style="--c:var(--q1)">Poor</span><span style="--c:var(--q2)">Fair</span><span style="--c:var(--q3)">Good</span><span style="--c:var(--q4)">Very good</span><span style="--c:var(--tide)">Tide</span></div>
         </div>
+        <div class="card windy">
+          <div class="head"><h2>Windy map</h2><div class="seg"><button type="button" data-o="waves" aria-pressed="true">Waves</button><button type="button" data-o="wind" aria-pressed="false">Wind</button></div></div>
+          <iframe id="windy" title="Windy forecast map for this place" loading="lazy" allowfullscreen></iframe>
+          <p class="note">A second forecast from <a href="https://www.windy.com" target="_blank" rel="noopener">Windy.com</a>. Its numbers can differ from the ones above.</p>
+        </div>
         <div class="two">
           <div class="card">
             <h2>Beach direction</h2>
@@ -279,7 +289,7 @@ details.card p{margin:10px 0 0;max-width:70ch}
             <p class="note" style="margin-top:10px">Longer periods carry more power: under 8 seconds is usually short and weak, 12 seconds or more is strong groundswell.</p>
           </div>
         </div>
-        <p class="note">Surf height is our estimate of the breaking wave, worked out from the <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo wave and wind forecast</a>. Reefs, sandbanks and headlands change it, so look at the water before you paddle out. Currents and hazards are not included.</p>
+        <p class="note">Surf height is our estimate of the breaking wave, worked out from the <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo wave and wind forecast</a>. Reefs, sandbanks and headlands change it, so look at the water before you paddle out. Currents and hazards are not included. Coastline data: <a href="https://www.soest.hawaii.edu/pwessel/gshhg/">GSHHG</a>.</p>
       </div>
     </section>
 
@@ -841,16 +851,117 @@ function windType(dir, face) {
   const a = adiff(dir, face); // wind direction is where it blows from, so 0 means straight off the sea
   return a < 45 ? 'Onshore' : a < 75 ? 'Cross-onshore' : a <= 105 ? 'Cross-shore' : a <= 135 ? 'Cross-offshore' : 'Offshore';
 }
+const CAM = "https://online-australia.net/au/";
+const BREAKS = [ // name, area, lat, lon, way the beach faces, main swell direction if it wraps in, cam page, other names
+  ["South Stradbroke", "Gold Coast, Queensland", -27.935, 153.432, 85, 0, "", "TOS straddie other side"],
+  ["The Spit", "Gold Coast, Queensland", -27.955, 153.429, 85, 0, "qd/coast/spit-gold-coast-webcam/", "seaway sheraton"],
+  ["Main Beach (Gold Coast)", "Gold Coast, Queensland", -27.976, 153.43, 85, 0, "qd/coast/narrowneck-surf-cam/", ""],
+  ["Narrowneck", "Gold Coast, Queensland", -27.986, 153.431, 85, 0, "qd/coast/narrowneck-surf-cam/", "narrow neck"],
+  ["Surfers Paradise", "Gold Coast, Queensland", -28.003, 153.431, 80, 0, "qd/coast/surfers-paradise/", ""],
+  ["Broadbeach", "Gold Coast, Queensland", -28.03, 153.435, 80, 0, "", "kurrawa"],
+  ["Mermaid Beach", "Gold Coast, Queensland", -28.046, 153.44, 75, 0, "", ""],
+  ["Nobby Beach", "Gold Coast, Queensland", -28.063, 153.445, 75, 0, "", "nobbys"],
+  ["Miami", "Gold Coast, Queensland", -28.072, 153.447, 72, 0, "", ""],
+  ["North Burleigh", "Gold Coast, Queensland", -28.078, 153.449, 72, 0, "qd/coast/burleigh-beach/", ""],
+  ["Burleigh Heads", "Gold Coast, Queensland", -28.092, 153.455, 55, 90, "qd/coast/burleigh-beach/", "burleigh point cove"],
+  ["Tallebudgera", "Gold Coast, Queensland", -28.098, 153.462, 60, 0, "qd/coast/burleigh-beach/", "tally"],
+  ["Palm Beach (Gold Coast)", "Gold Coast, Queensland", -28.115, 153.47, 60, 0, "qd/coast/laceys-lane-beach-weather-webcam/", "laceys lane palmy"],
+  ["Currumbin Alley", "Gold Coast, Queensland", -28.127, 153.486, 40, 85, "nsw/sydney/the-alley-beach-webcam/", "the alley"],
+  ["Tugun", "Gold Coast, Queensland", -28.145, 153.497, 50, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
+  ["Bilinga", "Gold Coast, Queensland", -28.155, 153.505, 45, 0, "nsw/tweed-heads/tugun-surf-cam/", ""],
+  ["North Kirra", "Gold Coast, Queensland", -28.163, 153.518, 30, 75, "qd/coast/kirra-high-beach-surf-cam-live/", ""],
+  ["Kirra", "Gold Coast, Queensland", -28.167, 153.528, 15, 75, "qd/coast/kirra-high-beach-surf-cam-live/", "kirra point big groyne"],
+  ["Coolangatta", "Gold Coast, Queensland", -28.167, 153.536, 10, 75, "nsw/tweed-heads/coolangatta-surf-cam/", "coolie"],
+  ["Greenmount", "Gold Coast, Queensland", -28.165, 153.542, 15, 80, "nsw/tweed-heads/greenmount-surf-cam/", ""],
+  ["Rainbow Bay", "Gold Coast, Queensland", -28.164, 153.546, 20, 85, "qd/coast/rainbow-bay-surf-cam/", ""],
+  ["Snapper Rocks", "Gold Coast, Queensland", -28.162, 153.55, 35, 90, "qd/coast/snapper-rocks/", "superbank snapper"],
+  ["Duranbah (D-Bah)", "Tweed Coast, New South Wales", -28.168, 153.552, 80, 0, "qd/coast/duranbah-beach/", "dbah d bah"],
+  ["Fingal Head", "Tweed Coast, New South Wales", -28.198, 153.57, 95, 0, "", "dreamtime"],
+  ["Kingscliff", "Tweed Coast, New South Wales", -28.255, 153.581, 85, 0, "nsw/kingscliff/kingscliff-north-beach-webcam/", "cudgen"],
+  ["Casuarina", "Tweed Coast, New South Wales", -28.3, 153.579, 90, 0, "", "salt"],
+  ["Cabarita", "Tweed Coast, New South Wales", -28.331, 153.572, 65, 90, "", "caba bogangar"],
+  ["Hastings Point", "Tweed Coast, New South Wales", -28.361, 153.578, 85, 0, "", ""],
+  ["Pottsville", "Tweed Coast, New South Wales", -28.388, 153.57, 85, 0, "", ""],
+  ["Brunswick Heads", "Byron Bay, New South Wales", -28.538, 153.556, 75, 0, "", "bruns"],
+  ["Belongil", "Byron Bay, New South Wales", -28.634, 153.6, 30, 75, "", ""],
+  ["The Wreck", "Byron Bay, New South Wales", -28.641, 153.61, 15, 65, "nsw/byron-bay/byron-bay-surf-cam/", "byron"],
+  ["Main Beach (Byron Bay)", "Byron Bay, New South Wales", -28.641, 153.615, 10, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
+  ["Clarkes Beach", "Byron Bay, New South Wales", -28.642, 153.624, 5, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
+  ["The Pass", "Byron Bay, New South Wales", -28.637, 153.63, 350, 60, "nsw/byron-bay/byron-bay-surf-cam/", ""],
+  ["Wategos", "Byron Bay, New South Wales", -28.635, 153.636, 10, 65, "", "watego"],
+  ["Tallow Beach", "Byron Bay, New South Wales", -28.665, 153.622, 110, 0, "", "tallows cosy corner suffolk park"],
+  ["Broken Head", "Byron Bay, New South Wales", -28.704, 153.615, 60, 100, "", ""],
+  ["Lennox Head", "Ballina, New South Wales", -28.799, 153.596, 60, 115, "nsw/ballina/lennox-head-surf-cam-live/", "lennox point"],
+  ["Boulder Beach", "Ballina, New South Wales", -28.826, 153.606, 100, 0, "", "boulders"],
+  ["Sharpes Beach", "Ballina, New South Wales", -28.838, 153.605, 100, 0, "", "sharps"],
+  ["Shelly Beach (Ballina)", "Ballina, New South Wales", -28.863, 153.595, 110, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "shellys"],
+  ["Lighthouse Beach (Ballina)", "Ballina, New South Wales", -28.868, 153.592, 120, 0, "nsw/ballina/shelly-beach-surf-cam-live/", "north wall"]
+].map(([name, sub, lat, lon, face, sw, cam, alt]) => ({name, sub, lat, lon, face, sw, cam, alt}));
+const spotAt = l => BREAKS.find(s => key(s) === key(l));
+const kmTo = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * RAD));
+function camFor(l) {
+  const own = spotAt(l); if (own && own.cam) return {url: CAM + own.cam, label: 'Watch surf cam', about: own.name};
+  if (own) return null;
+  const s = BREAKS.filter(x => x.cam && kmTo(x, l) < 2.5).sort((a, b) => kmTo(a, l) - kmTo(b, l))[0];
+  return s ? {url: CAM + s.cam, label: 'Watch surf cam', about: s.name} : null;
+}
+const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function findSpots(q) {
+  const w = plain(q).split(' '), rank = s => plain(s.name).startsWith(plain(q)) ? 0 : w.every(x => plain(s.name).includes(x)) ? 1 : 2;
+  return BREAKS.filter(s => { const all = plain(s.name + ' ' + s.alt + ' ' + s.sub); return w.every(x => all.includes(x)); }).sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+}
+
+/* ---------- beach direction from the coastline (GSHHG shoreline, land always on the left) ---------- */
+const COAST = 'coast';
+let coastIx;
+const bytes = async (from, n) => {
+  const r = await fetch(COAST + '.bin', {headers: {Range: `bytes=${from}-${from + n - 1}`}});
+  if (!r.ok) throw new Error('coast');
+  const b = new Uint8Array(await r.arrayBuffer());
+  return r.status === 206 ? b : b.subarray(from, from + n);
+};
+async function coastFace(lat, lon) {
+  coastIx ??= fetch(COAST + '.json').then(r => { if (!r.ok) throw new Error('coast'); return r.json(); }).catch(() => { coastIx = null; return {}; });
+  const ix = await coastIx, want = new Set();
+  for (const a of [-0.27, 0.27]) for (const b of [-0.27, 0.27]) want.add(Math.floor(((lon + a + 540) % 360 - 180) / 5) * 5 + ',' + Math.floor((lat + b) / 5) * 5);
+  const seg = [], kx = 111.32 * Math.cos(lat * RAD);
+  await Promise.all([...want].filter(k => ix[k]).map(async k => {
+    const [x0, y0] = k.split(',').map(Number), b = await bytes(...ix[k]);
+    let i = 0;
+    const rd = () => { let s = 0, m = 1, c; do { c = b[i++]; s += (c & 127) * m; m *= 128; } while (c > 127); return s % 2 ? -(s + 1) / 2 : s / 2; };
+    while (i < b.length) {
+      let n = rd(), u = 0, v = 0, px, py;
+      for (let j = 0; j < n; j++) {
+        u += rd(); v += rd();
+        const x = ((x0 + u * 0.0002 - lon + 540) % 360 - 180) * kx, y = (y0 + v * 0.0002 - lat) * 111.32;
+        if (j && Math.abs(x) < 30 && Math.abs(y) < 30) seg.push([px, py, x, y]);
+        px = x; py = y;
+      }
+    }
+  }));
+  const mid = s => Math.hypot((s[0] + s[2]) / 2, (s[1] + s[3]) / 2), near = seg.reduce((m, s) => Math.min(m, mid(s)), Infinity);
+  if (near > 15) return null;
+  // average the seaward side of the coast around the nearest shore, so small inlets cancel out
+  const R = near + 1.5; let nx = 0, ny = 0, tot = 0;
+  for (const s of seg) {
+    const r = mid(s); if (r > R) continue;
+    const w = 1 - (r / R) ** 2;
+    nx += (s[3] - s[1]) * w; ny -= (s[2] - s[0]) * w; tot += Math.hypot(s[2] - s[0], s[3] - s[1]) * w;
+  }
+  return Math.hypot(nx, ny) / tot < 0.2 ? null : (Math.atan2(nx, ny) / RAD + 360) % 360;
+}
 function facing() {
   const f = store.get('tb.face', {})[key(S.loc)];
   if (f != null) return {deg: f, src: 'you'};
+  const p = spotAt(S.loc); if (p) return {deg: p.face, sw: p.sw || null, src: 'spot'};
+  if (S.d.coast != null) return {deg: S.d.coast, src: 'coast'};
   let x = 0, y = 0;
   for (const h of S.d.sea) if (h.sd != null) { x += h.sh * Math.cos(h.sd * RAD); y += h.sh * Math.sin(h.sd * RAD); }
   return {deg: Math.round(((Math.atan2(y, x) / RAD + 360) % 360) / 22.5) % 16 * 22.5, src: 'guess'};
 }
 function surfAt(h) {
   const f = S.d.face.deg;
-  const parts = [[h.sh, h.sp, h.sd], [h.h2, h.p2, h.d2], [h.wh, h.wp, h.wd]].map(([a, T, d]) => ({b: breaking(a, T, d, f), T}));
+  const parts = [[h.sh, h.sp, h.sd], [h.h2, h.p2, h.d2], [h.wh, h.wp, h.wd]].map(([a, T, d]) => ({b: breaking(a, T, d, S.d.face.sw ?? f), T}));
   const sum = parts.reduce((n, p) => n + p.b * p.b, 0), size = Math.sqrt(sum);
   const T = sum ? parts.reduce((n, p) => n + p.b * p.b * (p.T || 0), 0) / sum : 0;
   const wt = h.ws == null ? null : windType(h.wdir, f);
@@ -915,6 +1026,12 @@ function renderSurf() {
   const row = (n, a, T, d) => a == null || a < 0.05 ? '' : `<div class="sw"><b>${n}</b><span>${len(a)}</span><span>${Math.round(T)} s</span><span class="dir">${arrow(d)}<span>${cap(comp(d))}</span></span></div>`;
   $('swells').innerHTML = '<div class="sw"><span></span><span>Height</span><span>Period</span><span>From</span></div>' + row('Main swell', h.sh, h.sp, h.sd) + row('Second swell', h.h2, h.p2, h.d2) + row('Wind waves', h.wh, h.wp, h.wd);
   drawRose(h); drawWave(h); drawHours(day, hr);
+  if (S.tab === 'surf') showWindy();
+}
+let overlay = 'waves';
+function showWindy() {
+  const {lat, lon} = S.loc, u = `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=8&level=surface&overlay=${overlay}&product=${overlay === 'waves' ? 'ecmwfWaves' : 'ecmwf'}&menu=&message=true&marker=true&calendar=now&type=map&location=coordinates&detail=true&metricWind=${S.ft ? 'mph' : 'm%2Fs'}&metricTemp=${S.ft ? '%C2%B0F' : '%C2%B0C'}&metricRain=${S.ft ? 'in' : 'mm'}&radarRange=-1`;
+  if ($('windy').dataset.u !== u) { $('windy').dataset.u = u; $('windy').src = u; }
 }
 function drawRose(h) {
   const f = S.d.face;
@@ -925,8 +1042,8 @@ function drawRose(h) {
   for (const [t, x, y] of [['N', 0, -92], ['E', 98, 5], ['S', 0, 103], ['W', -98, 5]]) o += `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${t}</text>`;
   $('rose').innerHTML = o;
   $('rose').setAttribute('aria-label', `Beach faces ${comp(f.deg)}. Swell from ${h.sd != null ? comp(h.sd) : 'unknown'}, wind from ${h.wdir != null ? comp(h.wdir) : 'unknown'}.`);
-  $('facing').innerHTML = DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${cap(d)}</option>`).join('');
-  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + (f.src === 'guess' ? 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.' : 'You set this direction for the spot.');
+  $('facing').innerHTML = (f.src === 'you' ? '<option value="auto">Automatic</option>' : '') + DIRS.map((d, i) => `<option value="${i * 22.5}" ${comp(f.deg) === d ? 'selected' : ''}>${cap(d)}</option>`).join('');
+  $('fnote2').innerHTML = '<b style="color:var(--blue)">Teal</b> is swell, <b style="color:var(--coral)">red</b> is wind, and the sand is the beach. ' + ({guess: 'We guessed the direction from the usual swell. Set it to match your beach for a better rating.', coast: 'Found from the shape of the coastline. Change it if your beach faces another way.', spot: 'Set for this break.' + (f.sw ? ` Swell from the ${comp(f.sw)} wraps in here.` : ''), you: 'You set this direction. Choose Automatic to go back.'}[f.src]);
 }
 // The breaking wave next to a 1.75 m surfer, both drawn to the same scale.
 function drawWave(h) {
@@ -1008,16 +1125,16 @@ async function load(loc, keepDay) {
   $('refresh').disabled = true; $('refresh').textContent = 'Refreshing…';
   $('pname').textContent = loc.name; $('psub').textContent = loc.sub || '';
   $('pcoord').textContent = `${dms(loc.lat, 'N', 'S')}  ${dms(loc.lon, 'E', 'W')}`;
-  // no single free source covers every beach, so search the web for cams at this place
-  const near = loc.name === 'My location';
-  $('cams').href = 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'surf cams near me' : ['surf cam', loc.name, loc.sub].filter(Boolean).join(' '));
-  $('cams').setAttribute('aria-label', `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
+  const cam = camFor(loc), near = loc.name === 'My location';
+  $('cams').textContent = cam ? cam.label : 'Find surf cams';
+  $('cams').href = cam ? cam.url : 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'free live surf cams near me' : ['free live surf cam', loc.name.replace(/[()]/g, ''), loc.sub].filter(Boolean).join(' '));
+  $('cams').setAttribute('aria-label', cam ? `Watch the ${cam.about} surf cam, opens in a new tab` : `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
   renderChips(); renderStar();
   showMsg('Loading the tide…'); $('smsg').hidden = false; $('smsg').textContent = 'Loading the surf…'; $('sbody').hidden = true;
   try {
     const u = `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl,wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_surface_temperature&timezone=auto&forecast_days=7&cell_selection=sea`;
     const wu = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=auto&forecast_days=7`;
-    const [j, w] = await Promise.all([fetch(u).then(r => r.json()), fetch(wu).then(r => r.json()).catch(() => null)]);
+    const [j, w, coast] = await Promise.all([fetch(u).then(r => r.json()), fetch(wu).then(r => r.json()).catch(() => null), spotAt(loc) ? null : coastFace(loc.lat, loc.lon).catch(() => null)]);
     if (id !== loadId) return;
     if (j.error) throw new Error(j.reason || 'No data');
     const off = j.utc_offset_seconds * 1000;
@@ -1034,7 +1151,7 @@ async function load(loc, keepDay) {
     S.d.per = periods(a.ev);
     const o = j.hourly, wh = w && w.hourly, at = new Map(), g = (k, i) => wh && i != null ? wh[k][i] : null;
     if (wh) wh.time.forEach((s, i) => at.set(parseLocal(s) - w.utc_offset_seconds * 1000, i));
-    S.d.windOk = !!wh;
+    S.d.windOk = !!wh; S.d.coast = coast;
     S.d.sea = o.time.map((s, i) => {
       const t = parseLocal(s) - off, k = at.get(t);
       return {t, H: o.wave_height[i], sh: o.swell_wave_height[i], sd: o.swell_wave_direction[i], sp: o.swell_wave_period[i],
@@ -1255,14 +1372,20 @@ function renderStar() {
 let timer, ctl;
 async function search(q) {
   if (q.length < 2) { hideSug(); return; }
-  ctl?.abort(); ctl = new AbortController();
-  try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`, {signal: ctl.signal});
-    const j = await r.json(), res = j.results || [];
-    const box = $('sug');
-    box.innerHTML = res.length ? res.map((g, i) => `<button type="button" role="option" data-i="${i}">${esc(g.name)}<small>${esc([g.admin1, g.country].filter(Boolean).join(', '))}</small></button>`).join('') : '<button type="button" disabled>No places match. Try a town or harbour name.</button>';
+  ctl?.abort(); const my = ctl = new AbortController();
+  const own = findSpots(q), box = $('sug');
+  const show = (res, done) => {
+    if (my !== ctl) return;
+    if (!res.length && !done) return;
+    box.innerHTML = res.length ? res.map((g, i) => `<button type="button" role="option" data-i="${i}">${esc(g.name)}<small>${esc(g.sub)}${g.face != null ? ', surf spot' : ''}</small></button>`).join('') : '<button type="button" disabled>No places match. Try a beach, town or harbour name.</button>';
     box._res = res; box.style.display = 'block';
-  } catch (e) { if (e.name !== 'AbortError') hideSug(); }
+  };
+  show(own, false);
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`, {signal: my.signal});
+    const j = await r.json();
+    show([...own, ...(j.results || []).map(g => ({name: g.name, sub: [g.admin1, g.country].filter(Boolean).join(', '), lat: g.latitude, lon: g.longitude}))], true);
+  } catch (e) { if (e.name !== 'AbortError' && !own.length) hideSug(); }
 }
 const hideSug = () => { $('sug').style.display = 'none'; };
 
@@ -1274,7 +1397,7 @@ $('sug').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const g = $('sug')._res[+b.dataset.i];
   hideSug(); $('q').value = '';
-  load({name: g.name, sub: [g.admin1, g.country].filter(Boolean).join(', '), lat: g.latitude, lon: g.longitude});
+  ctl?.abort(); ctl = null; load({name: g.name, sub: g.sub, lat: g.lat, lon: g.lon});
 });
 $('sug').addEventListener('keydown', e => {
   const b = document.activeElement;
@@ -1313,8 +1436,13 @@ const pickBar = e => { const g = $('ssvg')._g; if (g) setHour(Math.max(0, Math.m
 $('ssvg').addEventListener('pointerdown', pickBar);
 $('ssvg').addEventListener('pointermove', e => { if (e.buttons) pickBar(e); });
 $('facing').addEventListener('change', e => {
-  const f = store.get('tb.face', {}); f[key(S.loc)] = +e.target.value; store.set('tb.face', f);
-  prepSurf(); S.d.face = {deg: +e.target.value, src: 'you'}; S.d.surf = S.d.sea.map(surfAt); renderDays(); renderSurf();
+  const f = store.get('tb.face', {}); if (e.target.value === 'auto') delete f[key(S.loc)]; else f[key(S.loc)] = +e.target.value;
+  store.set('tb.face', f); prepSurf(); renderDays(); renderSurf();
+});
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  overlay = b.dataset.o; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b);
+  showWindy();
 });
 const unitText = () => { $('unit').textContent = S.ft ? 'ft, mph' : 'm, m/s'; $('unit').setAttribute('aria-label', `Units: ${S.ft ? 'feet and mph' : 'metres and m/s'}. Switch`); };
 unitText();
