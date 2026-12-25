@@ -932,6 +932,14 @@ function camFor(l) {
   const own = spotAt(l), s = own && own.cam ? own : nearSpot(l, 2.5, isLive) || nearSpot(l, 2.5, x => x.cam);
   return s ? {url: camUrl(s.cam), label: isLive(s) ? 'Watch live cam' : 'See cam photo', about: s.name} : null;
 }
+// On an iPhone or iPad, other browsers and the home screen app can hand a link to Safari (iOS 17 and later).
+// Safari itself uses the normal link, and computers offer no way to choose the browser.
+function toSafari(url) {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const v = /(?:iPhone )?OS (\d+)_/.exec(ua), old = /iPhone|iPad|iPod/.test(ua) && v && +v[1] < 17;
+  const other = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|Brave|FBAN|FBAV|Instagram/.test(ua) || navigator.standalone === true;
+  return ios && other && !old ? 'x-safari-' + url : url;
+}
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function findSpots(q) {
   const w = plain(q).split(' '), rank = s => plain(s.name).startsWith(plain(q)) ? 0 : w.every(x => plain(s.name).includes(x)) ? 1 : 2;
@@ -1168,7 +1176,9 @@ async function load(loc, keepDay) {
   $('pcoord').textContent = `${dms(loc.lat, 'N', 'S')}  ${dms(loc.lon, 'E', 'W')}`;
   const cam = camFor(loc), near = loc.name === 'My location';
   $('cams').textContent = cam ? cam.label : 'Find surf cams';
-  $('cams').href = cam ? cam.url : 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'free live surf cams near me' : ['free live surf cam', loc.name.replace(/[()]/g, ''), loc.sub].filter(Boolean).join(' '));
+  const camHref = cam ? cam.url : 'https://www.google.com/search?q=' + encodeURIComponent(near ? 'free live surf cams near me' : ['free live surf cam', loc.name.replace(/[()]/g, ''), loc.sub].filter(Boolean).join(' '));
+  $('cams').href = toSafari(camHref);
+  if ($('cams').href.startsWith('x-safari-')) $('cams').removeAttribute('target'); else $('cams').target = '_blank';
   $('cams').setAttribute('aria-label', cam ? `${cam.label}: ${cam.about}, opens in a new tab` : `Find surf cams ${near ? 'near you' : 'for ' + loc.name}, opens a web search in a new tab`);
   renderChips(); renderStar();
   showMsg('Loading the tide…'); $('smsg').hidden = false; $('smsg').textContent = 'Loading the surf…'; $('sbody').hidden = true;
@@ -1395,6 +1405,7 @@ const TABS = ['surf', 'tides', 'bite'];
 function setTab(t, push) {
   S.tab = TABS.includes(t) ? t : 'surf';
   for (const k of TABS) { $('t-' + k).setAttribute('aria-selected', S.tab === k); $(k).hidden = S.tab !== k; }
+  $('cams').hidden = S.tab !== 'surf';
   store.set('tb.tab2', S.tab);
   if (S.d) { renderDays(); renderSurf(); }
   if (push && location.hash !== '#' + S.tab) history.replaceState(null, '', '#' + S.tab);
